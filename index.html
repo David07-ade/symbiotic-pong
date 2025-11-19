@@ -1,0 +1,217 @@
+<!DOCTYPE html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <title>Symbiotic Pong</title>
+    <style>
+      body {
+        margin: 0;
+        background: black;
+        color: #bfff00;
+        font-family: monospace;
+        overflow: hidden;
+      }
+
+      canvas {
+        display: block;
+        margin: 0 auto;
+        background: radial-gradient(circle at center, #000 60%, #030300 100%);
+      }
+
+      #score,
+      #gameOver {
+        position: fixed;
+        text-align: center;
+        width: 100%;
+        font-size: 24px;
+        z-index: 10;
+      }
+
+      #score {
+        top: 20px;
+      }
+
+      #gameOver {
+        top: 50%;
+        transform: translateY(-50%);
+        display: none;
+        font-size: 36px;
+        text-shadow: 0 0 15px #bfff00;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="score">Security Network Strength: 0</div>
+    <div id="gameOver">
+      NETWORK BREACHED — GAME OVER<br /><small>Press Enter to Restart</small>
+    </div>
+    <canvas id="pong" width="800" height="500"></canvas>
+
+    <script>
+      const canvas = document.getElementById("pong");
+      const context = canvas.getContext("2d");
+
+      const paddleWidth = 10,
+        paddleHeight = 100;
+      let playerScore = 0;
+      let gameOver = false;
+
+      const player = {
+        x: 20,
+        y: canvas.height / 2 - paddleHeight / 2,
+        width: paddleWidth,
+        height: paddleHeight,
+        dy: 10,
+      };
+
+      const ai = {
+        x: canvas.width - 20 - paddleWidth,
+        y: canvas.height / 2 - paddleHeight / 2,
+        width: paddleWidth,
+        height: paddleHeight,
+        dy: 4,
+      };
+
+      const ball = {
+        x: canvas.width / 2,
+        y: canvas.height / 2,
+        radius: 8,
+        dx: 4,
+        dy: 4,
+      };
+
+      function drawPaddle(x, y, width, height) {
+        context.fillStyle = "#bfff00";
+        context.shadowColor = "#bfff00";
+        context.shadowBlur = 10;
+        context.fillRect(x, y, width, height);
+        context.shadowBlur = 0;
+      }
+
+      function drawBall() {
+        context.beginPath();
+        context.arc(ball.x, ball.y, ball.radius, 0, Math.PI * 2);
+        context.fillStyle = "#bfff00";
+        context.shadowColor = "#bfff00";
+        context.shadowBlur = 15;
+        context.fill();
+        context.closePath();
+        context.shadowBlur = 0;
+      }
+
+      function update() {
+        if (gameOver) return;
+
+        ball.x += ball.dx;
+        ball.y += ball.dy;
+
+        // Wall collision
+        if (ball.y + ball.radius > canvas.height || ball.y - ball.radius < 0) {
+          ball.dy = -ball.dy;
+        }
+
+        // Player collision
+        if (
+          ball.x - ball.radius < player.x + player.width &&
+          ball.y > player.y &&
+          ball.y < player.y + player.height
+        ) {
+          ball.dx = -ball.dx;
+          playerScore++;
+          updateScore();
+        }
+
+        // AI collision
+        if (
+          ball.x + ball.radius > ai.x &&
+          ball.y > ai.y &&
+          ball.y < ai.y + ai.height
+        ) {
+          ball.dx = -ball.dx;
+          playerScore++;
+          updateScore();
+        }
+
+        // AI movement
+        if (ball.y < ai.y + ai.height / 2) {
+          ai.y -= ai.dy;
+        } else {
+          ai.y += ai.dy;
+        }
+        ai.y = Math.max(Math.min(ai.y, canvas.height - paddleHeight), 0);
+
+        // Check Game Over (ball exits left side)
+        if (ball.x - ball.radius < 0) {
+          triggerGameOver();
+        }
+
+        // Canvas boundaries for player
+        player.y = Math.max(
+          Math.min(player.y, canvas.height - paddleHeight),
+          0
+        );
+
+        draw();
+        requestAnimationFrame(update);
+      }
+
+      function draw() {
+        context.clearRect(0, 0, canvas.width, canvas.height);
+        drawPaddle(player.x, player.y, player.width, player.height);
+        drawPaddle(ai.x, ai.y, ai.width, ai.height);
+        drawBall();
+      }
+
+      function updateScore() {
+        document.getElementById("score").innerText =
+          "Security Network Strength: " + playerScore;
+      }
+
+      function resetBall() {
+        ball.x = canvas.width / 2;
+        ball.y = canvas.height / 2;
+        ball.dx = -ball.dx;
+        ball.dy = 4 * (Math.random() > 0.5 ? 1 : -1);
+      }
+
+      function triggerGameOver() {
+        gameOver = true;
+        document.getElementById("gameOver").style.display = "block";
+      }
+
+      function restartGame() {
+        gameOver = false;
+        playerScore = 0;
+        updateScore();
+        ball.x = canvas.width / 2;
+        ball.y = canvas.height / 2;
+        ball.dx = 4;
+        ball.dy = 4;
+        document.getElementById("gameOver").style.display = "none";
+        update();
+      }
+
+      // Keyboard controls
+      document.addEventListener("keydown", (e) => {
+        if (e.key === "w" || e.key === "W" || e.key === "ArrowUp") {
+          player.y -= player.dy;
+        }
+        if (e.key === "s" || e.key === "S" || e.key === "ArrowDown") {
+          player.y += player.dy;
+        }
+        if (e.key === "Enter" && gameOver) {
+          restartGame();
+        }
+      });
+
+      // Touch controls
+      canvas.addEventListener("touchstart", (e) => {
+        const touchY = e.touches[0].clientY;
+        if (touchY < canvas.height / 2) player.y -= player.dy * 2;
+        else player.y += player.dy * 2;
+      });
+
+      update();
+    </script>
+  </body>
+</html>
